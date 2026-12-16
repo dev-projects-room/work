@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>الليدز</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --ink:#101828; --ink2:#475467; --ink3:#7a8699;
+  --line:#e7ebf0; --line2:#d3dae3;
+  --wa:#0f8a4a;
+  --st-new:#64748b; --st-sent:#2563eb; --st-rep:#15803d; --st-no:#78716c;
+  --warn-bg:#fff6e8; --warn-line:#f2c07c; --warn-ink:#8a4b00;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Noto Sans Arabic","Noto Naskh Arabic",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  overscroll-behavior-y:contain;
+  padding-bottom:calc(28px + env(safe-area-inset-bottom));
+}
+button{font-family:inherit}
+a{text-decoration:none}
+
+/* ---------- sticky hud ---------- */
+.hud{
+  position:sticky; top:0; z-index:20;
+  background:#fff; border-bottom:1px solid var(--line);
+  box-shadow:0 2px 10px rgba(16,24,40,.05);
+  padding:9px 14px 7px;
+}
+.hud-top{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+.hud-label{font-size:13.5px; font-weight:700; color:var(--ink2)}
+.hud-num{font-size:13px; color:var(--ink3); font-variant-numeric:tabular-nums}
+.hud-num b{font-size:23px; font-weight:800; color:var(--ink); margin-inline-end:2px}
+.bar{height:6px; border-radius:999px; background:#eef1f5; margin-top:6px; overflow:hidden}
+.bar i{display:block; height:100%; width:0; border-radius:999px; background:var(--st-sent); transition:width .35s ease}
+.hud-sub{font-size:12px; color:var(--ink3); margin-top:5px; min-height:16px; font-variant-numeric:tabular-nums}
+.hud-sub .cool{color:#a15c00; font-weight:700}
+.hud.warn{background:var(--warn-bg); border-bottom-color:var(--warn-line)}
+.hud.warn .hud-label{color:var(--warn-ink); font-size:13px}
+.hud.warn .hud-num b{color:#c2410c}
+.hud.warn .bar i{background:#e07b39}
+
+.filters{display:flex; gap:6px; margin-top:6px; overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto; display:flex; align-items:center; gap:5px;
+  padding:0 12px; height:34px; border-radius:999px;
+  border:1px solid var(--line2); background:#fff; color:var(--ink2);
+  font-size:13px; font-weight:700; cursor:pointer;
+}
+.chip span{font-size:11.5px; font-weight:700; color:var(--ink3); font-variant-numeric:tabular-nums}
+.chip.on{background:var(--ink); border-color:var(--ink); color:#fff}
+.chip.on span{color:#c7cdd6}
+
+/* ---------- how to ---------- */
+.how{margin:12px 14px 0; border:1px solid var(--line); border-radius:14px; background:#fff; overflow:hidden}
+.how summary{
+  list-style:none; cursor:pointer; padding:13px 14px;
+  font-size:14px; font-weight:800; color:var(--ink);
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+}
+.how summary::-webkit-details-marker{display:none}
+.how summary::after{content:""; width:9px; height:9px; border-left:2px solid var(--ink3); border-bottom:2px solid var(--ink3); transform:rotate(-45deg); margin-inline-start:2px; transition:transform .2s}
+.how[open] summary::after{transform:rotate(135deg)}
+.how[open] summary{border-bottom:1px solid var(--line)}
+.how .body{padding:12px 14px 14px}
+.rules{margin:0; padding:0; list-style:none; display:grid; gap:9px}
+.rules li{display:flex; gap:9px; font-size:13.5px; line-height:1.6; color:#344054}
+.rules b{flex:0 0 20px; height:20px; border-radius:999px; background:#eef2f7; color:#475467; font-size:11.5px; font-weight:800; display:flex; align-items:center; justify-content:center; margin-top:1px}
+.tip{font-size:12.5px; color:var(--ink3); line-height:1.6; margin:12px 0 0; padding-top:10px; border-top:1px dashed var(--line)}
+
+.second{margin-top:14px; padding-top:12px; border-top:1px dashed var(--line)}
+.second h3{margin:0 0 4px; font-size:13.5px; font-weight:800; color:var(--ink)}
+.second .hint{margin:0 0 10px; font-size:12.5px; color:var(--ink3); line-height:1.55}
+.fields{display:grid; gap:8px; margin-bottom:10px}
+.field{display:grid; gap:5px}
+.field span{font-size:12px; font-weight:700; color:var(--ink2)}
+.field input{
+  height:44px; border:1px solid var(--line2); border-radius:11px; padding:0 11px;
+  font-size:14px; color:var(--ink); background:#fbfcfd; font-family:inherit; width:100%;
+}
+.field input:focus{outline:2px solid #b9cdfb; outline-offset:1px; background:#fff}
+.msgbox{
+  background:#f7f9fb; border:1px solid var(--line); border-radius:12px;
+  padding:11px 12px; font-size:12px; line-height:1.75; color:#344054; letter-spacing:0;
+  white-space:pre-wrap; overflow-wrap:anywhere; unicode-bidi:plaintext;
+}
+.msgbox.is-empty{color:var(--ink3)}
+.copy{
+  width:100%; height:46px; margin-top:9px; border:0; border-radius:12px;
+  background:#101828; color:#fff; font-size:14px; font-weight:800; cursor:pointer;
+}
+.copy:active{transform:scale(.99)}
+
+/* ---------- cards ---------- */
+#list{display:grid; gap:12px; padding:12px 14px 0}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:18px;
+  padding:14px; box-shadow:0 1px 2px rgba(16,24,40,.05);
+  transition:opacity .2s, box-shadow .2s, border-color .2s;
+}
+.card-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
+.name{margin:0; font-size:16.5px; line-height:1.4; font-weight:800; color:var(--ink)}
+.tier{flex:0 0 auto; font-size:11px; font-weight:800; padding:3px 8px; border-radius:999px; margin-top:2px}
+.tier.warm{background:#ffedd5; color:#9a3412}
+.tier.medium{background:#e4eaff; color:#3730a3}
+.tier.cold{background:#e9ecf1; color:#3f4a5a}
+.meta{margin:4px 0 0; font-size:12.5px; line-height:1.55; color:var(--ink3)}
+.phone-row{display:flex; align-items:center; gap:5px; margin:5px 0 11px; color:#5b6575}
+.phone-row svg{width:13px; height:13px; flex:0 0 auto; opacity:.75}
+.phone{font-size:13px; font-variant-numeric:tabular-nums; letter-spacing:.2px}
+
+.actions{display:flex; gap:8px}
+.btn{
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  height:54px; border-radius:14px; font-size:15px; font-weight:800; cursor:pointer;
+  border:1px solid transparent;
+}
+.btn svg{width:19px; height:19px; flex:0 0 auto}
+.btn.wa{flex:1 1 auto; background:var(--wa); color:#fff; box-shadow:0 2px 6px rgba(15,138,74,.22)}
+.btn.wa:active{background:#0c7440}
+.btn.call{flex:0 0 88px; background:#f1f4f8; color:#1f2937; border-color:#dfe5ec}
+.btn.call:active{background:#e6ebf1}
+.btn.call svg{width:17px; height:17px}
+
+.states{display:flex; gap:3px; background:#f1f4f8; border-radius:14px; padding:3px; margin-top:10px}
+.st{
+  flex:1 1 0; min-width:0; height:42px; border:0; border-radius:11px; background:transparent;
+  color:#6b7686; font-size:12.5px; font-weight:800; cursor:pointer; white-space:nowrap;
+  transition:background .15s, color .15s, box-shadow .15s;
+  display:flex; align-items:center; justify-content:center;
+}
+.st:active{background:#e6ebf1}
+.st.on{color:#fff; box-shadow:0 1px 3px rgba(16,24,40,.16)}
+.st.on[data-s="new"]{background:var(--st-new)}
+.st.on[data-s="sent"]{background:var(--st-sent)}
+.st.on[data-s="replied"]{background:var(--st-rep)}
+.st.on[data-s="no"]{background:var(--st-no)}
+.st.nudge{animation:nudge 1.1s ease 3; color:#1d4ed8}
+@keyframes nudge{0%,100%{box-shadow:inset 0 0 0 0 rgba(37,99,235,0)}50%{box-shadow:inset 0 0 0 2px rgba(37,99,235,.55)}}
+
+.card[data-state="sent"]{border-color:#c3d5ff; box-shadow:0 0 0 1px #dbe6ff, 0 1px 2px rgba(16,24,40,.05)}
+.card[data-state="replied"]{border-color:#b6e3c4; box-shadow:0 0 0 1px #d6f0de, 0 1px 2px rgba(16,24,40,.05)}
+.card[data-state="no"]{opacity:.58; box-shadow:none}
+.card[data-state="no"] .btn.wa{background:#7d8794; box-shadow:none}
+
+/* ---------- follow ups ---------- */
+.follow{display:grid; gap:7px; margin-top:10px}
+.follow:empty{display:none}
+.fu-row{
+  display:flex; align-items:center; gap:8px;
+  border:1px dashed #dfe5ec; border-radius:12px; padding:8px 10px; background:#fcfdfe;
+}
+.fu-txt{flex:1 1 auto; min-width:0}
+.fu-title{display:block; font-size:12.5px; font-weight:800; color:#344054; line-height:1.4}
+.fu-sub{display:block; font-size:11.5px; color:var(--ink3); margin-top:1px}
+.fu-sub.due{color:#0f8a4a; font-weight:700}
+.fu-btn{
+  flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+  min-width:74px; height:40px; padding:0 10px; border-radius:11px;
+  border:1px solid var(--line2); background:#fff; color:#475467;
+  font-size:12.5px; font-weight:800;
+}
+.fu-btn.due{background:var(--wa); border-color:var(--wa); color:#fff}
+.fu-done{font-size:12px; font-weight:700; color:#0f8a4a; display:flex; align-items:center; gap:6px; padding:2px 2px}
+.fu-end{font-size:12px; font-weight:700; color:var(--ink3); padding:4px 2px}
+.reply-hint{
+  margin-top:10px; font-size:12px; line-height:1.55; color:#15803d;
+  background:#f0f9f3; border:1px solid #d6f0de; border-radius:11px; padding:8px 10px;
+}
+.reply-hint b{font-weight:800}
+
+/* ---------- misc ---------- */
+.toast{
+  position:fixed; inset-inline:0; bottom:calc(18px + env(safe-area-inset-bottom));
+  margin:0 auto; width:max-content; max-width:88%;
+  background:#101828; color:#fff; font-size:13px; font-weight:700;
+  padding:10px 16px; border-radius:999px; opacity:0; transform:translateY(8px);
+  transition:opacity .2s, transform .2s; pointer-events:none; z-index:50;
+}
+.toast.show{opacity:1; transform:translateY(0)}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<header class="hud" id="hud">
+  <div class="hud-top">
+    <span class="hud-label" id="hudLabel">بعت النهاردة</span>
+    <span class="hud-num" dir="ltr"><b id="hudCount">0</b><span>/ 15</span></span>
+  </div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="hud-sub" id="hudSub"></div>
+  <nav class="filters" id="filters" aria-label="فلتر">
+    <button class="chip on" data-f="all">الكل <span id="cAll">20</span></button>
+    <button class="chip" data-f="warm">وارم <span id="cWarm">9</span></button>
+    <button class="chip" data-f="medium">متوسط <span id="cMed">8</span></button>
+    <button class="chip" data-f="cold">بارد <span id="cCold">3</span></button>
+  </nav>
+</header>
+
+<details class="how" id="how">
+  <summary>إزاي تستخدمها</summary>
+  <div class="body">
+    <ol class="rules">
+      <li><b>1</b><span>مفيش لينك في أول رسالة. اللينك ييجي بس لما يقولوا «أيوه».</span></li>
+      <li><b>2</b><span>اسم المحل في أول سطر من الرسالة.</span></li>
+      <li><b>3</b><span>مش أكتر من 15 رسالة في اليوم، وبين كل رسالة والتانية دقيقتين على الأقل.</span></li>
+      <li><b>4</b><span>مفيش متابعة تالتة. متابعتين وخلاص.</span></li>
+    </ol>
+    <p class="tip">أول ما حد يرد، علّم الكارت «رد» عشان متبعتلهوش متابعة.</p>
+
+    <div class="second">
+      <h3>الرسالة التانية (بعد ما يقولوا أيوه)</h3>
+      <p class="hint">دي اللي فيها اللينك والأسعار. غيّرها لو حبيت، وهتفضل محفوظة على الموبايل.</p>
+      <div class="fields">
+        <label class="field"><span>لينك النموذج</span>
+          <input id="demoLink" type="url" dir="ltr" inputmode="url" autocomplete="off">
+        </label>
+        <label class="field"><span>سعر النموذج (جنيه)</span>
+          <input id="price" type="text" dir="ltr" inputmode="numeric" autocomplete="off">
+        </label>
+        <label class="field"><span>سعر الحجز أو الطلبات (جنيه)</span>
+          <input id="price2" type="text" dir="ltr" inputmode="numeric" autocomplete="off">
+        </label>
+      </div>
+      <div class="msgbox" id="secondMsg"></div>
+      <button class="copy" id="copySecond">انسخ الرسالة</button>
+    </div>
+  </div>
+</details>
+
+<main id="list"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  var LEADS = [
+    {n:"مطعم طأطأ", c:"وجبات سريعة/دليفري", a:"الزقازيق، ميدان القومية", p:"01022227797", t:"warm", k:"food"},
+    {n:"حلواني السيد العتريس", c:"حلويات", a:"الزقازيق، ش مولد النبي", p:"01141229944", t:"warm", k:"food"},
+    {n:"مشويات الشرقاوي", c:"مشويات", a:"المنصورة، ش أحمد ماهر", p:"01040628608", t:"warm", k:"food"},
+    {n:"صيدلية الزمالك", c:"صيدلية بتوصيل", a:"الإسكندرية، العجمي، البيطاش", p:"01111888825", t:"warm", k:"service"},
+    {n:"معرض الروماني للأثاث", c:"أثاث", a:"المنصورة، ش النخلة", p:"01008292684", t:"warm", k:"service"},
+    {n:"Baudrot Cafe", c:"كافيه", a:"الإسكندرية، محطة الرمل", p:"01040886748", t:"warm", k:"food"},
+    {n:"Elsory Gym", c:"جيم", a:"الإسكندرية، محطة الرمل", p:"01003624467", t:"warm", k:"service"},
+    {n:"Hoola Dental Clinic", c:"عيادة أسنان", a:"القاهرة، مدينة نصر، مكرم عبيد", p:"01034555954", t:"warm", k:"service"},
+    {n:"مطعم البلتاجي للمأكولات البحرية", c:"سمك", a:"العاشر من رمضان", p:"01001884011", t:"warm", k:"food"},
+    {n:"مطعم أورينتال", c:"مشويات", a:"الزقازيق، ميدان القومية", p:"01282771771", t:"medium", k:"food"},
+    {n:"مشويات أبو كريم", c:"مشويات", a:"الزقازيق، طريق الزراعة", p:"01200976121", t:"medium", k:"food"},
+    {n:"حاتي الشوايه", c:"مشويات", a:"الزقازيق، ميدان القومية", p:"01030150552", t:"medium", k:"food"},
+    {n:"Easy Dental Clinic", c:"عيادة أسنان", a:"الزقازيق، ش طلبة عويضة", p:"01118433310", t:"medium", k:"service"},
+    {n:"مطعم كابوتشا فيصل", c:"فرايد تشيكن", a:"الجيزة، فيصل", p:"01222203852", t:"medium", k:"food"},
+    {n:"Fabrica Car Care", c:"غسيل وتلميع سيارات", a:"القاهرة، المعادي", p:"01222175777", t:"medium", k:"service"},
+    {n:"حاتي النوبي", c:"مطعم", a:"طنطا، ش القنطرة", p:"01000096423", t:"medium", k:"food"},
+    {n:"مركز سمارت للعلاج الطبيعي", c:"علاج طبيعي", a:"الزقازيق، ش القومية", p:"01030881329", t:"medium", k:"service"},
+    {n:"كافيه البحر", c:"كافيه", a:"الزقازيق، ش الغشام", p:"01017986433", t:"cold", k:"food"},
+    {n:"جولدن جيم", c:"جيم", a:"الزقازيق، ش وادي النيل", p:"01270968789", t:"cold", k:"service"},
+    {n:"قاعة الفيروز", c:"قاعة أفراح", a:"الزقازيق، ميدان الزراعة", p:"01005161439", t:"cold", k:"service"}
+  ];
+
+  var TIER_LABEL = {warm:"وارم", medium:"متوسط", cold:"بارد"};
+  var TIER_ORDER = {warm:0, medium:1, cold:2};
+  var STATES = ["new","sent","replied","no"];
+  var STATE_LABEL = {new:"لسه", sent:"بعت", replied:"رد", no:"مش مهتم"};
+
+  var MSG_FOOD = "السلام عليكم يا @@، أنا عبدالله، بعمل صفحات ويب للمطاعم والكافيهات. عملت نموذج صفحة لمطعم فيها المنيو وزرار «اطلب على واتساب» وموقع المحل على الخريطة. حبيت أوريهولك على الموبايل، ولو مش مناسب ليك مفيش أي مشكلة. أبعتهولك؟";
+  var MSG_SERVICE = "السلام عليكم يا @@، أنا عبدالله، بعمل صفحات ويب للعيادات والمراكز. عملت نموذج صفحة فيها الخدمات ومواعيد العمل وزرار «احجز على واتساب» وخريطة توصل للمكان. لو تحب أبعتهالك تشوفها على الموبايل، من غير أي التزام. أبعت؟";
+  var MSG_FU1 = "معلش هرجعلك مرة واحدة بس — لو النموذج ينفعك قولي، ولو مش وقته سيبها وأنا مش هزعجك تاني 🙏";
+  var MSG_FU2 = "آخر رسالة مني — الصفحة موجودة لو حبيت تشوفها في أي وقت. بالتوفيق 🌟";
+
+  var KEY = "leads.v1";
+  var K_LINK = "leads.demo";
+  var K_P1 = "leads.price";
+  var K_P2 = "leads.price2";
+  var DEF_LINK = "https://dev-projects-room.github.io/work/demo-restaurant.html";
+  var DEF_P1 = "1,800";
+  var DEF_P2 = "3,200";
+  var CAP = 15;
+  var GAP_MS = 2 * 60 * 1000;
+  var DAY_MS = 86400000;
+
+  var ICON_WA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.18-.3-.02-.46.13-.6.13-.14.3-.35.45-.53.14-.17.2-.29.3-.49.1-.2.05-.37-.05-.52-.1-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.87 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.42-.07-.12-.27-.2-.57-.34M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.89-9.88 9.89M20.46 3.5A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.3-1.65a11.88 11.88 0 0 0 5.69 1.45c6.55 0 11.89-5.34 11.89-11.9 0-3.17-1.23-6.16-3.48-8.4Z"/></svg>';
+  var ICON_CALL = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1l-2.3 2.3Z"/></svg>';
+  var ICON_PHONE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.2 1l-2.3 2.3Z"/></svg>';
+
+  var $ = function(id){ return document.getElementById(id); };
+  var data = readStore();
+  var filter = "all";
+  var tick = 0;
+
+  function readStore(){
+    try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : {}; }
+    catch(e){ return {}; }
+  }
+  function writeStore(){
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){}
+  }
+  function rec(p){ return data[p] || (data[p] = {}); }
+  function waNumber(p){
+    var d = String(p).replace(/\D/g, "");
+    if (d.indexOf("00") === 0) d = d.slice(2);
+    if (d.indexOf("20") === 0 && d.length > 11) return d;
+    if (d.charAt(0) === "0") d = d.slice(1);
+    return "20" + d;
+  }
+  function waLink(p, text){
+    return "https://wa.me/" + waNumber(p) + "?text=" + encodeURIComponent(text);
+  }
+  function firstMsg(lead){
+    return (lead.k === "food" ? MSG_FOOD : MSG_SERVICE).replace("@@", lead.n);
+  }
+  function dayKey(ts){
+    var d = new Date(ts);
+    return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  }
+  function sentToday(){
+    var k = dayKey(Date.now()), n = 0;
+    for (var p in data){ if (data[p] && data[p].t && dayKey(data[p].t) === k) n++; }
+    return n;
+  }
+  function daysSince(ts){
+    var a = new Date(ts); a.setHours(0,0,0,0);
+    var b = new Date(); b.setHours(0,0,0,0);
+    return Math.round((b - a) / DAY_MS);
+  }
+  function ar(n){ return String(n).replace(/[0-9]/g, function(d){ return "٠١٢٣٤٥٦٧٨٩".charAt(+d); }); }
+  function fmtClock(sec){
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ":" + (s < 10 ? "0" + s : s);
+  }
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  /* ---------- follow ups ---------- */
+  function followHTML(lead){
+    var e = data[lead.p] || {};
+    if (e.s === "sent"){
+      var d = e.t ? daysSince(e.t) : 0;
+      if (e.f2){
+        return '<div class="fu-end">خلصت — متابعتين وخلاص ✓</div>';
+      }
+      var out = "";
+      if (!e.f1){
+        var due1 = d >= 3;
+        var left1 = Math.max(0, 3 - d);
+        out += '<div class="fu-row">' +
+          '<div class="fu-txt"><span class="fu-title">متابعة بعد ٣ أيام</span>' +
+          '<span class="fu-sub' + (due1 ? " due" : "") + '">' +
+          (due1 ? "جاهزة دلوقتي" : "باقي " + ar(left1) + (left1 === 1 ? " يوم" : " أيام")) +
+          '</span></div>' +
+          '<a class="fu-btn' + (due1 ? " due" : "") + '" data-fu="1" href="' + waLink(lead.p, MSG_FU1) + '" target="_blank" rel="noopener">ابعت</a>' +
+        '</div>';
+      } else {
+        out += '<div class="fu-done">✓ متابعة ١ اتبعتت</div>';
+      }
+      if (!e.f2){
+        var due2 = d >= 7;
+        var left2 = Math.max(0, 7 - d);
+        out += '<div class="fu-row">' +
+          '<div class="fu-txt"><span class="fu-title">متابعة أخيرة بعد ٧ أيام</span>' +
+          '<span class="fu-sub' + (due2 ? " due" : "") + '">' +
+          (due2 ? "جاهزة دلوقتي" : "باقي " + ar(left2) + (left2 === 1 ? " يوم" : " أيام")) +
+          '</span></div>' +
+          '<a class="fu-btn' + (due2 ? " due" : "") + '" data-fu="2" href="' + waLink(lead.p, MSG_FU2) + '" target="_blank" rel="noopener">ابعت</a>' +
+        '</div>';
+      }
+      return out;
+    }
+    if (e.s === "replied"){
+      return '<div class="reply-hint">ردّ عليك 👏 — ابعتله <b>الرسالة التانية</b> اللي فيها اللينك والسعر (موجودة فوق في «إزاي تستخدمها»).</div>';
+    }
+    return "";
+  }
+
+  /* ---------- card ---------- */
+  function cardHTML(lead){
+    var e = data[lead.p] || {};
+    var st = e.s || "new";
+    var segs = "";
+    for (var i = 0; i < STATES.length; i++){
+      var s = STATES[i];
+      segs += '<button class="st' + (s === st ? " on" : "") + '" data-s="' + s + '" aria-pressed="' + (s === st) + '">' + STATE_LABEL[s] + "</button>";
+    }
+    return '<article class="card" data-phone="' + esc(lead.p) + '" data-state="' + st + '">' +
+      '<div class="card-top"><h2 class="name">' + esc(lead.n) + '</h2>' +
+      '<span class="tier ' + lead.t + '">' + TIER_LABEL[lead.t] + '</span></div>' +
+      '<p class="meta">' + esc(lead.c) + " · " + esc(lead.a) + '</p>' +
+      '<div class="phone-row">' + ICON_PHONE + '<span class="phone" dir="ltr">' + esc(lead.p) + '</span></div>' +
+      '<div class="actions">' +
+        '<a class="btn wa" data-wa href="' + waLink(lead.p, firstMsg(lead)) + '" target="_blank" rel="noopener">' + ICON_WA + '<span>ابعته على واتساب</span></a>' +
+        '<a class="btn call" href="tel:+' + waNumber(lead.p) + '">' + ICON_CALL + '<span>اتصل</span></a>' +
+      '</div>' +
+      '<div class="states">' + segs + '</div>' +
+      '<div class="follow">' + followHTML(lead) + '</div>' +
+    '</article>';
+  }
+
+  function sorted(){
+    return LEADS.slice().sort(function(a, b){
+      return (TIER_ORDER[a.t] - TIER_ORDER[b.t]) || (LEADS.indexOf(a) - LEADS.indexOf(b));
+    });
+  }
+
+  function render(){
+    var rows = sorted().filter(function(l){ return filter === "all" || l.t === filter; });
+    $("list").innerHTML = rows.map(cardHTML).join("");
+  }
+
+  function refreshCard(lead){
+    var el = document.querySelector('.card[data-phone="' + lead.p + '"]');
+    if (!el) return;
+    var e = data[lead.p] || {};
+    var st = e.s || "new";
+    el.setAttribute("data-state", st);
+    var segs = el.querySelectorAll(".st");
+    for (var i = 0; i < segs.length; i++){
+      var on = segs[i].getAttribute("data-s") === st;
+      segs[i].classList.toggle("on", on);
+      segs[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    el.querySelector(".follow").innerHTML = followHTML(lead);
+  }
+
+  function leadByPhone(p){
+    for (var i = 0; i < LEADS.length; i++) if (LEADS[i].p === p) return LEADS[i];
+    return null;
+  }
+
+  function setState(lead, s){
+    var e = rec(lead.p);
+    var prev = e.s;
+    e.s = s;
+    if (s === "sent" && (prev !== "sent" || !e.t)) e.t = Date.now();
+    writeStore();
+    refreshCard(lead);
+    renderHud();
+  }
+
+  function sendFollow(lead, step){
+    var e = rec(lead.p);
+    var now = Date.now();
+    if (step === "1") e.f1 = now; else e.f2 = now;
+    if (!e.t) e.t = now;
+    e.s = "sent";
+    writeStore();
+    refreshCard(lead);
+    renderHud();
+  }
+
+  /* ---------- hud ---------- */
+  function renderHud(){
+    var n = sentToday();
+    $("hudCount").textContent = n;
+    $("barFill").style.width = Math.min(100, (n / CAP) * 100) + "%";
+    var warn = n >= CAP;
+    $("hud").classList.toggle("warn", warn);
+    $("hudLabel").textContent = warn ? "خلاص كفاية النهاردة، الرقم في خطر" : "بعت النهاردة";
+    updateSub();
+  }
+
+  function updateSub(){
+    var rep = 0, waiting = 0, fresh = 0, last = 0;
+    for (var p in data){
+      var e = data[p] || {};
+      if (e.s === "replied") rep++;
+      else if (e.s === "sent") waiting++;
+      else if (e.s !== "no") fresh++;
+      if (e.t && e.t > last) last = e.t;
+    }
+    var left = GAP_MS - (Date.now() - last);
+    if (last && left > 0){
+      $("hudSub").innerHTML = '<span class="cool">⏳ استنى ' + fmtClock(Math.ceil(left / 1000)) + ' قبل الرسالة الجاية</span>';
+    } else {
+      $("hudSub").textContent = "رد " + rep + " · مستني " + waiting + " · فاضل " + fresh;
+    }
+  }
+
+  function renderCounts(){
+    var w = 0, m = 0, c = 0;
+    for (var i = 0; i < LEADS.length; i++){
+      if (LEADS[i].t === "warm") w++; else if (LEADS[i].t === "medium") m++; else c++;
+    }
+    $("cAll").textContent = LEADS.length;
+    $("cWarm").textContent = w;
+    $("cMed").textContent = m;
+    $("cCold").textContent = c;
+  }
+
+  /* ---------- second message ---------- */
+  function fieldVal(input, fallback){
+    var v = (input.value || "").trim();
+    return v || fallback;
+  }
+  function readField(k, input, def){
+    try { var v = localStorage.getItem(k); if (v) input.value = v; } catch(e){}
+    if (!input.value) input.value = def;
+  }
+  function buildSecond(link, p1, p2){
+    return "ده النموذج:\n" + link +
+      "\nالصفحة بتخلص في 48 ساعة، وسعرها " + p1 + " جنيه للنموذج اللي زي ده، و" + p2 +
+      " لو عايز حجز أو طلبات. لو حبيت نبدأ بناخد 50% مقدم والباقي لما تشوفها شغالة.";
+  }
+  function secondText(){
+    return buildSecond(
+      fieldVal($("demoLink"), DEF_LINK),
+      fieldVal($("price"), DEF_P1),
+      fieldVal($("price2"), DEF_P2)
+    );
+  }
+  function paintSecond(){
+    $("secondMsg").textContent = secondText();
+  }
+
+  function legacyCopy(t){
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = t;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed"; ta.style.top = "-1000px"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      ta.setSelectionRange(0, t.length);
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch(err){ return false; }
+  }
+  function copyText(t){
+    // synchronous first: keeps the tap's user gesture on iOS Safari
+    if (legacyCopy(t)) return Promise.resolve();
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      return navigator.clipboard.writeText(t);
+    }
+    return Promise.reject(new Error("copy failed"));
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 1900);
+  }
+
+  /* ---------- events ---------- */
+  $("list").addEventListener("click", function(ev){
+    var st = ev.target.closest ? ev.target.closest(".st") : null;
+    if (st){
+      var card = st.closest(".card");
+      var lead = leadByPhone(card.getAttribute("data-phone"));
+      if (lead) setState(lead, st.getAttribute("data-s"));
+      return;
+    }
+    var fu = ev.target.closest ? ev.target.closest("[data-fu]") : null;
+    if (fu){
+      var c2 = fu.closest(".card");
+      var l2 = leadByPhone(c2.getAttribute("data-phone"));
+      if (l2) sendFollow(l2, fu.getAttribute("data-fu"));
+      return;
+    }
+    var wa = ev.target.closest ? ev.target.closest("[data-wa]") : null;
+    if (wa){
+      var c3 = wa.closest(".card");
+      var seg = c3.querySelector('.st[data-s="sent"]');
+      if (seg && !seg.classList.contains("on")){
+        seg.classList.remove("nudge");
+        void seg.offsetWidth;
+        seg.classList.add("nudge");
+      }
+    }
+  });
+
+  $("filters").addEventListener("click", function(ev){
+    var chip = ev.target.closest ? ev.target.closest(".chip") : null;
+    if (!chip) return;
+    filter = chip.getAttribute("data-f");
+    var chips = $("filters").querySelectorAll(".chip");
+    for (var i = 0; i < chips.length; i++) chips[i].classList.toggle("on", chips[i] === chip);
+    render();
+    renderHud();
+  });
+
+  $("demoLink").addEventListener("input", function(){
+    try { localStorage.setItem(K_LINK, this.value.trim()); } catch(e){}
+    paintSecond();
+  });
+  $("price").addEventListener("input", function(){
+    try { localStorage.setItem(K_P1, this.value.trim()); } catch(e){}
+    paintSecond();
+  });
+  $("price2").addEventListener("input", function(){
+    try { localStorage.setItem(K_P2, this.value.trim()); } catch(e){}
+    paintSecond();
+  });
+
+  $("copySecond").addEventListener("click", function(){
+    copyText(secondText()).then(function(){
+      toast("اتنسخت ✓");
+    }).catch(function(){
+      toast("مقدرتش أنسخ، اكتبها بإيدك");
+    });
+  });
+
+  /* ---------- boot ---------- */
+  readField(K_LINK, $("demoLink"), DEF_LINK);
+  readField(K_P1, $("price"), DEF_P1);
+  readField(K_P2, $("price2"), DEF_P2);
+  paintSecond();
+  renderCounts();
+  render();
+  renderHud();
+
+  setInterval(function(){
+    tick++;
+    updateSub();
+    if (tick % 30 === 0){
+      for (var i = 0; i < LEADS.length; i++){
+        var e = data[LEADS[i].p];
+        if (e && e.s === "sent") refreshCard(LEADS[i]);
+      }
+      renderHud();
+    }
+  }, 1000);
+})();
+</script>
+</body>
+</html>
